@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSA-Negros Occidental Personnel Locator Web</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyABn14c6aUSsa12BhdwVr4Du9CPDKN7cBQ",
+            authDomain: "personnel-locator-chart.firebaseapp.com",
+            databaseURL: "https://personnel-locator-chart-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "personnel-locator-chart",
+            storageBucket: "personnel-locator-chart.firebasestorage.app",
+            messagingSenderId: "517333814050",
+            appId: "1:517333814050:web:1e1055537a167d2512337b",
+            measurementId: "G-NP3KPS97N8"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+    </script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            width: 100vw; min-height: 100vh; 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background-color: #f0f0f0; 
+            padding: 10px; 
+            overflow-x: hidden;
+        }
+
+        #loginOverlay {
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100vh; /* Use vh to lock to screen height */
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    z-index: 9999;
+    overflow: hidden; /* Prevents image bleed */
+    }
+
+    #loginOverlay::before {
+    content: "";
+    position: absolute;
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%;
+    background-image: url('psabg.png'); 
+    background-size: cover;      /* Scales image to fill screen */
+    background-position: center; /* Centers image */
+    background-repeat: no-repeat;
+    filter: blur(5px);           /* Your requested blur */
+    transform: scale(1.1);       /* Fixes white edges caused by blur */
+    z-index: -1;
+    }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.95); padding: 40px; border-radius: 20px;
+            width: 90%; max-width: 400px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .show-pass-container {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+            cursor: pointer; font-size: 14px; font-weight: 600; color: #333;
+            user-select: none; justify-content: flex-start;
+        }
+
+        .container { 
+            width: 100%; min-height: 95vh; background-color: white; 
+            border: 4px solid #3300cc; border-radius: 15px; padding: 15px; 
+            display: flex; flex-direction: column; position: relative; 
+        }
+
+        .header-main { border-bottom: 3px solid #3300cc; padding-bottom: 10px; margin-bottom: 15px; }
+        .header-top-row { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .logo { height: 80px; width: auto; animation: softGlow 3s infinite alternate; }
+
+        @keyframes softGlow {
+            from { filter: drop-shadow(0 0 2px rgba(51, 0, 204, 0.1)); }
+            to { filter: drop-shadow(0 0 15px rgba(51, 0, 204, 0.5)); }
+        }
+
+        .main-title { font-size: clamp(24px, 5vw, 48px); font-weight: 800; text-align: center; }
+        .subtitle { font-size: clamp(14px, 3vw, 24px); color: #333; text-align: center; }
+
+        .date-row {
+            display: flex; justify-content: space-between; align-items: center;
+            width: 100%; margin-bottom: 10px; padding: 0 5px;
+        }
+        .date-text { font-weight: bold; font-size: clamp(14px, 2vw, 18px); }
+        .time-text { font-weight: 800; font-size: clamp(16px, 2.5vw, 22px); color: #000; }
+
+        .tab-nav { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+        .view-btn { padding: 10px 15px; background: #444; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .view-btn.active { background: #3300cc; }
+        .logout-btn { background: #dfdddd; color: rgb(221, 31, 31); margin-left:10px; }
+        .scroll-btn { background: #0c837d; margin-left: auto; }
+        .scroll-btn.active-scroll { background: #5a0707; animation: pulse 1.5s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+
+        .table-wrapper { overflow-x: auto; width: 100%; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { background: #f5f5f5; border: 1px solid #333; padding: 10px; font-weight: 900; }
+        td { border: 1px solid #333; padding: 8px; text-align: center; }
+        .name-cell { display: flex; align-items: center; gap: 10px; text-align: left; }
+        .profile-img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #3300cc; object-fit: cover; }
+        .remarks-input { width: 100%; border: none; text-align: center; font-weight: bold; color: #3300cc; font-size: 13px; background: transparent; }
+
+        .calendar-inputs-row { 
+            display: flex; align-items: flex-end; justify-content: center;
+            gap: 0; margin-bottom: 35px; width: 100%;
+        }
+        .cal-field { 
+            border: 2px solid #000; border-right: none; padding: 8px; 
+            display: flex; flex-direction: column; background: #fff;
+            height: 75px; flex: 1;
+        }
+        .cal-field:last-of-type { border-right: 2px solid #000; }
+        .cal-label { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #666; margin-bottom: 5px; text-align: center; }
+        .cal-input-style { border: none; outline: none; font-weight: bold; font-size: 14px; text-align: center; width: 100%; background: transparent; }
+
+        .save-entry-btn { 
+            background: #2200cc; color: white; border: none; height: 75px; 
+            padding: 0 25px; font-weight: 800; cursor: pointer; border-radius: 12px; 
+            text-transform: uppercase; font-size: 14px; margin-left: 15px; transition: background 0.3s;
+        }
+
+        .action-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px !important; }
+        .action-btn { background: none; border: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; font-size: 12px; text-transform: uppercase; color: #444; }
+        .action-btn img { width: 20px; height: 20px; }
+
+        .status-dot { width: 25px; height: 25px; border-radius: 50%; display: inline-block; cursor: pointer; border: 1px solid rgba(0,0,0,0.1); }
+        .status-station { background: #1a1a8c; }
+        .status-travel { background: #fce303; }
+        .status-leave { background: #00b050; }
+        .status-dayoff { background: #e9ab00; }
+        .status-absent { background: #c00000; }
+        .status-empty { background: #ddd; border: 1px dashed #999; }
+
+        .modal { display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:30px; border:8px solid #3300cc; z-index:2000; width:95%; max-width:700px; border-radius:15px; text-align: center;}
+        .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1999;}
+        .status-menu { position: absolute; background: white; border: 2px solid #333; display: none; z-index: 100; box-shadow: 0 5px 15px rgba(0,0,0,0.3); border-radius: 5px; overflow: hidden; }
+        .status-opt { padding: 12px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: bold; border-bottom: 1px solid #eee; font-size: 14px; }
+
+        .logout-confirm-btn { padding: 10px 25px; background: #c00000; color: white; border: none; border-radius: 6px; font-weight: 900; cursor: pointer; }
+        .logout-cancel-btn { padding: 10px 25px; background: #888; color: white; border: none; border-radius: 6px; font-weight: 900; cursor: pointer; }
+
+        @media (max-width: 900px) {
+            .calendar-inputs-row { flex-wrap: wrap; gap: 10px; border: none; }
+            .cal-field { border: 1px solid #000 !important; flex: 1 1 45% !important; }
+            .save-entry-btn { width: 100%; margin-left: 0; }
+            .scroll-btn { display: none !important; }
+            .logout-btn { margin-left: auto; }
+        }
+
+        .pdf-btn { 
+            background: #d1cfcf; color: #a52929; border: none; padding: 10px 20px; 
+            border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 20px;
+        }
+        .pdf-btn:hover { background: #949393; }
+    </style>
+</head>
+<body>
+
+    <div id="loginOverlay">
+        <div class="login-box">
+            <img src="Philippine_Statistics_Authority.svg.png" style="height:80px; margin-bottom:15px;" alt="PSA Logo" class="logo">
+            <h2 style="font-weight:900;">PSA-NEGROS OCCIDENTAL</h2>
+            <p style="font-weight:700; margin-bottom:20px;">PERSONNEL LOCATOR SYSTEM</p>
+            <input type="text" id="username" placeholder="Username" onkeydown="handleLoginEnter(event)" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc;">
+            <input type="password" id="password" placeholder="Password" onkeydown="handleLoginEnter(event)" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc;">
+            <label class="show-pass-container">
+                <input type="checkbox" onclick="togglePassword()"> Show Password
+            </label>
+            <button onclick="checkLogin()" style="width:100%; padding:15px; background:#0c2fc7; color:white; border:none; border-radius:8px; font-weight:900; cursor:pointer;">LOGIN</button>
+            <p id="loginError" style="color:red; display:none; margin-top:10px;">Invalid Credentials!</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header-main">
+            <div class="header-top-row">
+                <img id="psaLogo" src="Philippine_Statistics_Authority.svg.png" alt="PSA Logo" class="logo">
+                <div>
+                    <h1 class="main-title">PERSONNEL LOCATOR CHART</h1>
+                    <p class="subtitle">PSO - NEGROS OCCIDENTAL</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-nav">
+            <button class="view-btn active" id="btnTable" onclick="switchView('table')">Personnel List</button>
+            <button class="view-btn" id="btnCalendar" onclick="switchView('calendar')">Travel Calendar</button>
+            <button class="view-btn" onclick="openFilter()" style="background:#0056b3;">FILTER ☰</button>
+            <button class="view-btn scroll-btn" id="btnScroll" onclick="toggleAutoScroll()">START AUTO-SCROLL</button>
+            <button class="view-btn logout-btn" onclick="logout()">LOGOUT</button>
+        </div>
+
+        <div id="tableView">
+            <div class="date-row">
+                <div class="date-text">DATE: <span id="currentDate" style="color:#3300cc;"></span></div>
+                <div id="currentTime" class="time-text"></div>
+            </div>
+            <div class="table-wrapper" id="scrollContainer" style="max-height: 65vh; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr><th style="width: 35%;">NAME</th><th style="width: 10%;">IN</th><th style="width: 10%;">OUT</th><th style="width: 45%;">REMARKS</th></tr>
+                    </thead>
+                    <tbody id="personnelTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="calendarView" style="display:none;">
+            <h2 style="text-align:center; margin: 20px 0; font-weight:900;">TRAVEL CALENDAR</h2>
+            <div class="calendar-inputs-row">
+                <div class="cal-field">
+                    <label class="cal-label">Search Personnel</label>
+                    <input list="personnelList" id="calName" class="cal-input-style" placeholder="Type name...">
+                </div>
+                <div class="cal-field">
+                    <label class="cal-label">Start Date</label>
+                    <input type="date" id="calStart" class="cal-input-style">
+                </div>
+                <div class="cal-field">
+                    <label class="cal-label">End Date</label>
+                    <input type="date" id="calEnd" class="cal-input-style">
+                </div>
+                <div class="cal-field">
+                    <label class="cal-label">SO - Number</label>
+                    <input type="text" id="calSO" class="cal-input-style" placeholder="...">
+                </div>
+                <div class="cal-field">
+                    <label class="cal-label">Purpose</label>
+                    <input type="text" id="calPurpose" class="cal-input-style" placeholder="...">
+                </div>
+                <button class="save-entry-btn" onclick="addAppointment()">SAVE ENTRY</button>
+            </div>
+            <div class="table-wrapper">
+                <table style="min-width: 800px;">
+                    <thead><tr style="background:#eee;"><th>Date</th><th>Personnel</th><th>SO #</th><th>Purpose</th><th>Action</th></tr></thead>
+                    <tbody id="appointmentTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="overlay" onclick="closeFilter()"></div>
+    <div class="modal" id="filterModal">
+        <h1 style="font-weight:900; margin-bottom:30px;">FILTER BY</h1>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:20px;">
+            <select id="fMonth" onchange="applyFilter()" style="padding:10px; border:1px solid #000;">
+                <option value="">-- Month --</option>
+                <option value="01">Jan</option>
+                <option value="02">Feb</option>
+                <option value="03">Mar</option>
+                <option value="04">Apr</option>
+                <option value="05">May</option>
+                <option value="06">Jun</option>
+                <option value="07">Jul</option>
+                <option value="08">Aug</option>
+                <option value="09">Sep</option>
+                <option value="10">Oct</option>
+                <option value="11">Nov</option>
+                <option value="12">Dec</option>
+            </select>
+            <input type="text" id="fName" placeholder="Name..." onkeyup="applyFilter()" style="padding:10px; border:1px solid #000;">
+            <input type="text" id="fPurpose" placeholder="Purpose..." onkeyup="applyFilter()" style="padding:10px; border:1px solid #000;">
+        </div>
+        <div id="filterResult" style="max-height:300px; overflow-y:auto;"></div>
+
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <button onclick="downloadPDF()" id="pdfBtn" class="pdf-btn" style="display:none;">SAVE AS PDF 📄</button>
+            <button onclick="closeFilter()" style="margin-top:20px; padding:10px 20px; background:#888; color:white; border:none; border-radius:5px; cursor:pointer;">CLOSE</button>
+        </div>
+    </div>
+
+    <div class="status-menu" id="statusMenu">
+        <div class="status-opt" id="opt-station" onclick="setStatus('station')"><div class="status-dot status-station"></div> Official Station</div>
+        <div class="status-opt" id="opt-travel" onclick="setStatus('travel')"><div class="status-dot status-travel"></div> Official Travel</div>
+        <div class="status-opt" id="opt-leave" onclick="setStatus('leave')"><div class="status-dot status-leave"></div> On Leave</div>
+        <div class="status-opt" id="opt-dayoff" onclick="setStatus('dayoff')"><div class="status-dot status-dayoff"></div> Day Off</div>
+        <div class="status-opt" id="opt-absent" onclick="setStatus('absent')"><div class="status-dot status-absent"></div> Absent</div>
+        <div class="status-opt" id="opt-empty" onclick="setStatus('empty')"><div class="status-dot status-empty"></div> Clear</div>
+    </div>
+
+    <div class="modal-overlay" id="editOverlay" onclick="closeEditModal()"></div>
+    <div class="modal" id="editModal">
+        <h2 style="font-weight:900; margin-bottom:20px;">EDIT TRAVEL ENTRY</h2>
+        <div style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
+            <input type="hidden" id="editApptId">
+            <label style="font-weight:bold; font-size:12px;">PERSONNEL</label>
+            <input list="personnelList" id="editName" style="padding:10px; border:1px solid #ccc; border-radius:5px;">
+            <div style="display:flex; gap:10px;">
+                <div style="flex:1;"><label style="font-weight:bold; font-size:12px;">START</label><input type="date" id="editStart" style="width:100%; padding:10px;"></div>
+                <div style="flex:1;"><label style="font-weight:bold; font-size:12px;">END</label><input type="date" id="editEnd" style="width:100%; padding:10px;"></div>
+            </div>
+            <label style="font-weight:bold; font-size:12px;">SO - NUMBER</label>
+            <input type="text" id="editSO" style="padding:10px;">
+            <label style="font-weight:bold; font-size:12px;">PURPOSE</label>
+            <input type="text" id="editPurpose" style="padding:10px;">
+        </div>
+        <div style="margin-top:25px; display:flex; gap:10px; justify-content:center;">
+            <button onclick="saveEdit()" class="save-entry-btn" style="height:50px;">UPDATE</button>
+            <button onclick="closeEditModal()" style="padding:10px 20px; background:#888; color:white; border:none; border-radius:6px; cursor:pointer;">CANCEL</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="logoutOverlay" onclick="closeLogoutModal()"></div>
+    <div class="modal" id="logoutModal" style="max-width: 400px;">
+        <h2 style="font-weight:900; margin-bottom:15px;">LOGOUT</h2>
+        <p style="font-weight:600; color:#444; margin-bottom:25px;">Are you sure you want to log out of the system?</p>
+        <div style="display:flex; gap:15px; justify-content:center;">
+            <button class="logout-confirm-btn" onclick="confirmLogout()">LOGOUT</button>
+            <button class="logout-cancel-btn" onclick="closeLogoutModal()">CANCEL</button>
+        </div>
+    </div>
+
+    <datalist id="personnelList"></datalist>
+
+    <script>
+        let scrollInterval = null;
+        let scrollDirection = 1;
+        let personnel = [];
+        let appointments = [];
+        let currentFilteredList = [];
+        let currentEdit = { index: null, type: null };
+
+        const initialPersonnel = [
+            { name: "BIAOCO, DIESAH S.", photo: "BIAOCO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "LOCSIN, RAMON M. ", photo: "LOCSIN.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "BANCRUZ, RESTY JOHN M.", photo: "BANCRUZ.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "BUNDA, FRANCIS J.", photo: "BUNDA.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "CORUÑA, HANAH G. ", photo: "CORUNA.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "DE LA BANDA, AIRA CAMILLE E. ", photo: "DLBANDA.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "DELICANO, AZUCENA E.", photo: "DELICANO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "DEOCARES, EDWIN R.", photo: "DEOCARES.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "FERNANDEZ, HOPE B.", photo: "FERNANDEZ.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GADOR, ANTONIETTA A.", photo: "GADOR.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GAMILLA, ANNA CARMELA", photo: "GAMILLA.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GAWAL, RODRIGO P. JR.", photo: "GAWAL.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GILLESANIA, LIGAYA M.", photo: "LIGAYA.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GONZALES, FREDIMAR M.", photo: "GONZALES.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GUIKING, EDWIN P.", photo: "GUIKING.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "INFANTE, REZILYN P.", photo: "INFANTE.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "LIBO-ON, ANNIE M.", photo: "LIBOON.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "PANZO,GENIE MAE D.", photo: "PANZO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "PONSICA, APRIL RHEA D.", photo: "PONSICA.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "SERINAS, BENJIE LEE P.", photo: "SERINAS.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "ABELLO, RANIE C.", photo: "ABELLO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "ABLAO, ARNULFO G.", photo: "ABLAO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "AMARIO, CHRISTIAN LEONARD", photo: "AMARIO.png", inStatus: 'empty', outStatus: 'empty' },
+            { name: "BEBANCO, RODNEIL S.", photo: "BEBANCO.png", inStatus: 'empty', outStatus: 'empty' },
+            { name: "DE LA SERNA, EVA MAE L.", photo: "ELD.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "ELLANO, AEZAR B.", photo: "", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GARDE, SAMANTHA CATE S.", photo: "GARDE.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "GEDORIO, JESIRIE MARIE B.", photo: "GEDORIO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "HERNAEZ, ROSE ANN L.", photo: "HERNAEZ.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "ITONES, MARK L.", photo: "ITONES.png", inStatus: 'empty', outStatus: 'empty' },
+            { name: "LIBO-ON, PATRICIA JOY M.", photo: "PATLIBOON.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "MANLAPAO, MERYL MAE G.", photo: "MANLAPAO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "MONTINOLA, JIV S.", photo: "", inStatus: 'empty', outStatus: 'empty' },
+            { name: "OLLER, AUDIE", photo: "", inStatus: 'empty', outStatus: 'empty' },
+            { name: "OYOG, MARIELLE F.", photo: "OYOG.jpeg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "PICO, EVA ANN DELIGHT P.", photo: "PICO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "RETIO, APRIL JOY T.", photo: "RETIO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "ROBLES, JONJE V.", photo: "ROBLESS.png", inStatus: 'empty', outStatus: 'empty' },
+            { name: "SENOSA, JANELLE D.", photo: "SENOSA.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "TRIBUNALO, KARL R.", photo: "TRIBUNALO.jpg", inStatus: 'empty', outStatus: 'empty' },
+            { name: "TRUJILLO, SHAZNAY P.", photo: "TRUJILLO.jpg", inStatus: 'empty', outStatus: 'empty' }
+        ];
+
+        function togglePassword() {
+            const p = document.getElementById('password');
+            p.type = p.type === "password" ? "text" : "password";
+        }
+
+        function handleLoginEnter(e) { if(e.key === "Enter") checkLogin(); }
+
+        function checkLogin() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            if(u === "PSA-NEGOCC" && p === "PSA@2026") {
+                document.getElementById('loginOverlay').style.display = 'none';
+                localStorage.setItem('psa_auth', 'true');
+            } else { document.getElementById('loginError').style.display='block'; }
+        }
+
+        if(localStorage.getItem('psa_auth') === 'true') document.getElementById('loginOverlay').style.display='none';
+        
+        function logout() {
+            document.getElementById('logoutModal').style.display = 'block';
+            document.getElementById('logoutOverlay').style.display = 'block';
+        }
+
+        function closeLogoutModal() {
+            document.getElementById('logoutModal').style.display = 'none';
+            document.getElementById('logoutOverlay').style.display = 'none';
+        }
+
+        function confirmLogout() {
+            localStorage.removeItem('psa_auth');
+            location.reload();
+        }
+
+        database.ref('personnel').on('value', snap => {
+            const data = snap.val();
+            if(data) personnel = data;
+            else { database.ref('personnel').set(initialPersonnel); personnel = initialPersonnel; }
+            renderTable();
+            document.getElementById('personnelList').innerHTML = personnel.map(p => `<option value="${p.name}">`).join('');
+        });
+
+        database.ref('appointments').on('value', snap => {
+            appointments = [];
+            const data = snap.val();
+            if(data) Object.keys(data).forEach(k => appointments.push({id: k, ...data[k]}));
+            
+            // SORT LATEST ADDED (top) to bottom
+            appointments.reverse(); 
+            
+            renderAppointments();
+            renderTable();
+        });
+
+        function renderTable() {
+    const tbody = document.getElementById('personnelTable');
+    tbody.innerHTML = '';
+    const today = new Date(); today.setHours(0,0,0,0);
+
+    personnel.forEach((p, i) => {
+        let displayRemarks = '';
+
+        // 1. Check if there is a manual status (Leave, Day Off, Absent)
+        if (p.manualRemark) {
+            displayRemarks = p.manualRemark;
+        } 
+        // 2. Otherwise, check the Travel Calendar (Official Travel)
+        else {
+            const active = appointments.find(a => {
+                if(a.name !== p.name) return false;
+                const s = new Date(a.start); s.setHours(0,0,0,0);
+                const e = a.end ? new Date(a.end) : s; e.setHours(0,0,0,0);
+                return today >= s && today <= e;
+            });
+
+            if(active) {
+                const fmt = (d) => { 
+                    const [y, m, d_part] = d.split('-'); 
+                    return `${m}/${d_part}`; 
+                };
+                const dateRange = active.end ? `${fmt(active.start)} to ${fmt(active.end)}` : fmt(active.start);
+                displayRemarks = `${active.so || 'SO-PENDING'} | ${dateRange} | ${active.purpose.toUpperCase()}`;
+            }
+        }
+
+        tbody.innerHTML += `<tr>
+            <td class="name-cell">
+                <img src="${p.photo || 'https://via.placeholder.com/50'}" class="profile-img">
+                <div style="font-weight:900;">${p.name}</div>
+            </td>
+            <td onclick="showMenu(event, ${i}, 'in')">
+                <div class="status-dot ${getStatusClass(p.inStatus)}"></div>
+            </td>
+            <td onclick="showMenu(event, ${i}, 'out')">
+                <div class="status-dot ${getStatusClass(p.outStatus)}"></div>
+            </td>
+            <td>
+                <input type="text" class="remarks-input" value="${displayRemarks}" readonly>
+            </td>
+        </tr>`;
+    });
+}
+
+        function showMenu(e, idx, type) {
+            e.stopPropagation();
+            currentEdit = { index: idx, type: type };
+            const m = document.getElementById('statusMenu');
+            document.getElementById('opt-station').style.display = type === 'in' ? 'flex' : 'none';
+            document.getElementById('opt-travel').style.display = type === 'out' ? 'flex' : 'none';
+            document.getElementById('opt-leave').style.display = type === 'out' ? 'flex' : 'none';
+            document.getElementById('opt-dayoff').style.display = type === 'out' ? 'flex' : 'none';
+            document.getElementById('opt-absent').style.display = type === 'out' ? 'flex' : 'none';
+            m.style.display='block'; m.style.left = e.pageX + 'px'; m.style.top = e.pageY + 'px';
+        }
+
+        function setStatus(s) {
+    const idx = currentEdit.index;
+    const type = currentEdit.type;
+    const personName = personnel[idx].name;
+
+    if(type === 'in') {
+        personnel[idx].inStatus = s;
+    } else {
+        personnel[idx].outStatus = s;
+        
+        // Auto-populate Remarks for specific statuses
+        // We handle 'leave', 'dayoff', and 'absent'
+        if (['leave', 'dayoff', 'absent'].includes(s)) {
+            const statusLabels = {
+                'leave': 'ON LEAVE',
+                'dayoff': 'DAY OFF',
+                'absent': 'ABSENT'
+            };
+            
+            // Update the personnel object with a manual remark
+            personnel[idx].manualRemark = statusLabels[s];
+        } else {
+            // If they click 'Clear' or 'Official Travel', we remove the manual remark
+            // so the system can go back to checking the Travel Calendar
+            personnel[idx].manualRemark = "";
+        }
+    }
+    
+    // Save to Firebase
+    database.ref('personnel').set(personnel);
+    document.getElementById('statusMenu').style.display = 'none';
+}
+        function getStatusClass(s) {
+            const map = { station:'status-station', travel:'status-travel', leave:'status-leave', dayoff:'status-dayoff', absent:'status-absent' };
+            return map[s] || 'status-empty';
+        }
+
+        function addAppointment() {
+            const name = document.getElementById('calName').value;
+            const start = document.getElementById('calStart').value;
+            const end = document.getElementById('calEnd').value;
+            const so = document.getElementById('calSO').value;
+            const purpose = document.getElementById('calPurpose').value;
+            if(!name || !start || !purpose) return alert("Required fields missing");
+            database.ref('appointments').push({ name, start, end, so, purpose }).then(() => {
+                alert("Saved"); document.getElementById('calSO').value = ''; document.getElementById('calPurpose').value = '';
+            });
+        }
+
+        function renderAppointments() {
+            const tbody = document.getElementById('appointmentTable');
+        tbody.innerHTML = appointments.map(a => {
+            // Helper function to turn YYYY-MM-DD into MM/DD/YYYY
+            const fmtDate = (dateStr) => {
+            if (!dateStr) return "";
+            const [y, m, d] = dateStr.split('-');
+            return `${m}/${d}/${y}`;
+            };
+    
+            const dateDisplay = a.end && a.end !== a.start 
+            ? `${fmtDate(a.start)} to ${fmtDate(a.end)}` 
+            : fmtDate(a.start);
+
+             return `<tr>
+             <td style="font-weight:800;">${dateDisplay}</td>
+             <td style="font-weight:800; text-transform:uppercase;">${a.name}</td>
+             <td>${a.so||'...'}</td>
+             <td style="font-weight:800;">${a.purpose}</td>
+             <td class="action-cell">
+            <button class="action-btn" onclick="editAppt('${a.id}')"><img src="https://img.icons8.com/?size=100&id=6697&format=png&color=083EF9" alt="Edit"><span class="edit-text">EDIT</span></button>
+            <button class="action-btn" onclick="delAppt('${a.id}')"><img src="https://img.icons8.com/?size=100&id=68064&format=png&color=CD1616" alt="Delete"><span class="delete-text">DELETE</span></button>
+             </td>
+             </tr>`;
+         }).join('');
+        }
+
+        function editAppt(id) {
+            const appt = appointments.find(a => a.id === id);
+            if (appt) {
+                document.getElementById('editApptId').value = id;
+                document.getElementById('editName').value = appt.name;
+                document.getElementById('editStart').value = appt.start;
+                document.getElementById('editEnd').value = appt.end || '';
+                document.getElementById('editSO').value = appt.so || '';
+                document.getElementById('editPurpose').value = appt.purpose;
+                document.getElementById('editModal').style.display = 'block';
+                document.getElementById('editOverlay').style.display = 'block';
+            }
+        }
+
+        function saveEdit() {
+            const id = document.getElementById('editApptId').value;
+            const updatedData = { name: document.getElementById('editName').value, start: document.getElementById('editStart').value, end: document.getElementById('editEnd').value, so: document.getElementById('editSO').value, purpose: document.getElementById('editPurpose').value };
+            if (!updatedData.name || !updatedData.start || !updatedData.purpose) return alert("Required fields missing");
+            database.ref('appointments/' + id).update(updatedData).then(() => { alert("Updated!"); closeEditModal(); });
+        }
+
+        function closeEditModal() { document.getElementById('editModal').style.display = 'none'; document.getElementById('editOverlay').style.display = 'none'; }
+        function delAppt(id) { if(confirm("Delete?")) database.ref('appointments/'+id).remove(); }
+
+        function switchView(v) {
+            document.getElementById('tableView').style.display = v === 'table' ? 'block' : 'none';
+            document.getElementById('calendarView').style.display = v === 'calendar' ? 'block' : 'none';
+            document.getElementById('btnTable').classList.toggle('active', v === 'table');
+            document.getElementById('btnCalendar').classList.toggle('active', v === 'calendar');
+            if (v === 'calendar' && scrollInterval) {
+                clearInterval(scrollInterval);
+                scrollInterval = null;
+                const btn = document.getElementById('btnScroll');
+                btn.textContent = "START AUTO-SCROLL";
+                btn.classList.remove('active-scroll');
+            }
+        }
+
+        // Remove applyFilter() from here so it starts empty
+    function openFilter() { 
+    document.getElementById('filterModal').style.display='block'; 
+    document.getElementById('overlay').style.display='block'; 
+    // Clear previous results when opening
+    document.getElementById('filterResult').innerHTML = "";
+    document.getElementById('pdfBtn').style.display = 'none';
+}
+
+        function closeFilter() { document.getElementById('filterModal').style.display='none'; document.getElementById('overlay').style.display='none'; }
+
+        function applyFilter() {
+    const m = document.getElementById('fMonth').value;
+    const n = document.getElementById('fName').value.trim().toLowerCase();
+    const p = document.getElementById('fPurpose').value.trim().toLowerCase();
+    
+    // 1. KEEP THIS LOGIC THE SAME (The computer needs YYYY-MM-DD to search)
+    currentFilteredList = appointments.filter(a => 
+        (m ? a.start.includes(`-${m}-`) : true) && 
+        (n ? a.name.toLowerCase().includes(n) : true) && 
+        (p ? a.purpose.toLowerCase().includes(p) : true)
+    );
+    
+    // 2. HELPER FUNCTION for the new format
+    const fmtDate = (dateStr) => {
+        if (!dateStr) return "";
+        const [y, m, d] = dateStr.split('-');
+        return `${m}/${d}/${y}`;
+    };
+
+    const btn = document.getElementById('pdfBtn');
+    if(currentFilteredList.length > 0) {
+        btn.style.display = 'block';
+        document.getElementById('filterResult').innerHTML = 
+        `<table style="width:100%; border-collapse:collapse; text-align:left;">
+            <thead>
+                <tr style="background:#eee;">
+                    <th style="padding:5px; border:1px solid #ddd;">Date</th>
+                    <th style="padding:5px; border:1px solid #ddd;">Name</th>
+                    <th style="padding:5px; border:1px solid #ddd;">SO #</th>
+                    <th style="padding:5px; border:1px solid #ddd;">Purpose</th>
+                </tr>
+            </thead>
+            <tbody>${currentFilteredList.map(f => {
+                // 3. APPLY FORMATTING HERE FOR DISPLAY
+                const dateDisplay = f.end && f.end !== f.start 
+                    ? `${fmtDate(f.start)} to ${fmtDate(f.end)}` 
+                    : fmtDate(f.start);
+
+                return `<tr>
+                    <td style="border:1px solid #ddd; padding:5px;">${dateDisplay}</td>
+                    <td style="border:1px solid #ddd; padding:5px; font-weight:bold;">${f.name}</td>
+                    <td style="border:1px solid #ddd; padding:5px; color:#3300cc; font-weight:bold;">${f.so || 'N/A'}</td>
+                    <td style="border:1px solid #ddd; padding:5px;">${f.purpose}</td>
+                </tr>`;
+            }).join('')}</tbody>
+        </table>`;
+    } else {
+        btn.style.display = 'none';
+        document.getElementById('filterResult').innerHTML = "No records found";
+    }
+}
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const logoImg = document.getElementById('psaLogo');
+
+            // Draw Logo (x, y, width, height)
+            try {
+                doc.addImage(logoImg, 'PNG', 25, 10, 25, 25);
+            } catch (e) {
+                console.log("Logo failed to load into PDF");
+            }
+            
+            // PDF Header
+            doc.setFontSize(18);
+            doc.setTextColor(0, 0, 0);
+            doc.text("PHILIPPINE STATISTICS AUTHORITY", 110, 20, { align: "center" });
+            doc.setFontSize(15);
+            doc.setTextColor(0, 0, 0);
+            doc.text("Negros Occidental", 110, 27, { align: "center" });
+            doc.setFontSize(12);
+            doc.setTextColor(0, 0, 0);
+            doc.text(" Personnel Travel List", 110, 33, { align: "center" });
+            
+            const tableData = currentFilteredList.map(a => [
+                a.start + (a.end ? " to " + a.end : ""),
+                a.name.toUpperCase(),
+                a.so || "N/A",
+                a.purpose
+            ]);
+
+            doc.autoTable({
+                startY: 40,
+                head: [['DATE', 'PERSONNEL', 'SO NUMBER', 'PURPOSE']],
+                body: tableData,
+                theme: 'grid',
+                headStyles: { fillColor: [0, 102, 204] },
+                styles: { fontSize: 9 }
+            });
+
+            doc.save(`PSA_Travel_List_${new Date().toLocaleDateString()}.pdf`);
+        }
+
+        function toggleAutoScroll() {
+            if (document.getElementById('calendarView').style.display === 'block') {
+                alert("Auto-scroll is only available for the Personnel List.");
+                return;
+            }
+            if (window.innerWidth <= 900) return;
+            const container = document.getElementById('scrollContainer');
+            const btn = document.getElementById('btnScroll');
+            if (scrollInterval) {
+                clearInterval(scrollInterval);
+                scrollInterval = null;
+                btn.textContent = "START AUTO-SCROLL";
+                btn.classList.remove('active-scroll');
+            } else {
+                btn.textContent = "STOP AUTO-SCROLL";
+                btn.classList.add('active-scroll');
+                scrollInterval = setInterval(() => {
+                    const max = container.scrollHeight - container.clientHeight;
+                    if (container.scrollTop >= max - 1) scrollDirection = -1;
+                    if (container.scrollTop <= 0) scrollDirection = 1;
+                    container.scrollTop += (1 * scrollDirection);
+                }, 33);
+            }
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+        }, 1000);
+
+        window.onclick = () => document.getElementById('statusMenu').style.display = 'none';
+    </script>
+</body>
+</html>
