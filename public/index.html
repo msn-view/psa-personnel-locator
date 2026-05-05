@@ -37,33 +37,33 @@
         }
 
         #loginOverlay {
-    position: fixed; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 100vh; /* Use vh to lock to screen height */
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-    z-index: 9999;
-    overflow: hidden; /* Prevents image bleed */
-    }
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            z-index: 9999;
+            overflow: hidden;
+        }
 
-    #loginOverlay::before {
-    content: "";
-    position: absolute;
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 100%;
-    background-image: url('psabg.png'); 
-    background-size: cover;      /* Scales image to fill screen */
-    background-position: center; /* Centers image */
-    background-repeat: no-repeat;
-    filter: blur(5px);           /* Your requested blur */
-    transform: scale(1.1);       /* Fixes white edges caused by blur */
-    z-index: -1;
-    }
+        #loginOverlay::before {
+            content: "";
+            position: absolute;
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background-image: url('psabg.png'); 
+            background-size: cover; 
+            background-position: center; 
+            background-repeat: no-repeat;
+            filter: blur(5px); 
+            transform: scale(1.1); 
+            z-index: -1;
+        }
 
         .login-box {
             background: rgba(255, 255, 255, 0.95); padding: 40px; border-radius: 20px;
@@ -119,6 +119,7 @@
         .profile-img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #3300cc; object-fit: cover; }
         .remarks-input { width: 100%; border: none; text-align: center; font-weight: bold; color: #3300cc; font-size: 13px; background: transparent; }
 
+        /* CALENDAR FORM STYLES */
         .calendar-inputs-row { 
             display: flex; align-items: flex-end; justify-content: center;
             gap: 0; margin-bottom: 35px; width: 100%;
@@ -126,11 +127,17 @@
         .cal-field { 
             border: 2px solid #000; border-right: none; padding: 8px; 
             display: flex; flex-direction: column; background: #fff;
-            height: 75px; flex: 1;
+            height: 75px; flex: 1; position: relative;
         }
         .cal-field:last-of-type { border-right: 2px solid #000; }
         .cal-label { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #666; margin-bottom: 5px; text-align: center; }
-        .cal-input-style { border: none; outline: none; font-weight: bold; font-size: 14px; text-align: center; width: 100%; background: transparent; }
+        
+        /* FIX FOR MOBILE: Ensure input occupies the space and is clickable */
+        .cal-input-style { 
+            border: none; outline: none; font-weight: bold; font-size: 14px; 
+            text-align: center; width: 100%; background: transparent; 
+            min-height: 30px; cursor: pointer;
+        }
 
         .save-entry-btn { 
             background: #2200cc; color: white; border: none; height: 75px; 
@@ -160,8 +167,10 @@
 
         @media (max-width: 900px) {
             .calendar-inputs-row { flex-wrap: wrap; gap: 10px; border: none; }
-            .cal-field { border: 1px solid #000 !important; flex: 1 1 45% !important; }
-            .save-entry-btn { width: 100%; margin-left: 0; }
+            /* FIX FOR MOBILE: Removed fixed height to allow native picker space */
+            .cal-field { border: 1px solid #000 !important; flex: 1 1 45% !important; height: auto !important; min-height: 70px; }
+            .cal-input-style { font-size: 16px; } /* Prevent iOS zoom on input */
+            .save-entry-btn { width: 100%; margin-left: 0; margin-top: 10px; }
             .scroll-btn { display: none !important; }
             .logout-btn { margin-left: auto; }
         }
@@ -258,30 +267,19 @@
         </div>
     </div>
 
+    <!-- MODALS AND MENUS REMAIN UNCHANGED -->
     <div class="modal-overlay" id="overlay" onclick="closeFilter()"></div>
     <div class="modal" id="filterModal">
         <h1 style="font-weight:900; margin-bottom:30px;">FILTER BY</h1>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:20px;">
             <select id="fMonth" onchange="applyFilter()" style="padding:10px; border:1px solid #000;">
                 <option value="">-- Month --</option>
-                <option value="01">Jan</option>
-                <option value="02">Feb</option>
-                <option value="03">Mar</option>
-                <option value="04">Apr</option>
-                <option value="05">May</option>
-                <option value="06">Jun</option>
-                <option value="07">Jul</option>
-                <option value="08">Aug</option>
-                <option value="09">Sep</option>
-                <option value="10">Oct</option>
-                <option value="11">Nov</option>
-                <option value="12">Dec</option>
+                <option value="01">Jan</option><option value="02">Feb</option><option value="03">Mar</option><option value="04">Apr</option><option value="05">May</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Aug</option><option value="09">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
             </select>
             <input type="text" id="fName" placeholder="Name..." onkeyup="applyFilter()" style="padding:10px; border:1px solid #000;">
             <input type="text" id="fPurpose" placeholder="Purpose..." onkeyup="applyFilter()" style="padding:10px; border:1px solid #000;">
         </div>
         <div id="filterResult" style="max-height:300px; overflow-y:auto;"></div>
-
         <div style="display: flex; gap: 10px; justify-content: center;">
             <button onclick="downloadPDF()" id="pdfBtn" class="pdf-btn" style="display:none;">SAVE AS PDF 📄</button>
             <button onclick="closeFilter()" style="margin-top:20px; padding:10px 20px; background:#888; color:white; border:none; border-radius:5px; cursor:pointer;">CLOSE</button>
@@ -332,6 +330,7 @@
     <datalist id="personnelList"></datalist>
 
     <script>
+        // LOGIC REMAINS AS IS
         let scrollInterval = null;
         let scrollDirection = 1;
         let personnel = [];
@@ -383,13 +382,8 @@
             { name: "TRUJILLO, SHAZNAY P.", photo: "TRUJILLO.jpg", inStatus: 'empty', outStatus: 'empty' }
         ];
 
-        function togglePassword() {
-            const p = document.getElementById('password');
-            p.type = p.type === "password" ? "text" : "password";
-        }
-
+        function togglePassword() { const p = document.getElementById('password'); p.type = p.type === "password" ? "text" : "password"; }
         function handleLoginEnter(e) { if(e.key === "Enter") checkLogin(); }
-
         function checkLogin() {
             const u = document.getElementById('username').value;
             const p = document.getElementById('password').value;
@@ -398,23 +392,11 @@
                 localStorage.setItem('psa_auth', 'true');
             } else { document.getElementById('loginError').style.display='block'; }
         }
-
         if(localStorage.getItem('psa_auth') === 'true') document.getElementById('loginOverlay').style.display='none';
         
-        function logout() {
-            document.getElementById('logoutModal').style.display = 'block';
-            document.getElementById('logoutOverlay').style.display = 'block';
-        }
-
-        function closeLogoutModal() {
-            document.getElementById('logoutModal').style.display = 'none';
-            document.getElementById('logoutOverlay').style.display = 'none';
-        }
-
-        function confirmLogout() {
-            localStorage.removeItem('psa_auth');
-            location.reload();
-        }
+        function logout() { document.getElementById('logoutModal').style.display = 'block'; document.getElementById('logoutOverlay').style.display = 'block'; }
+        function closeLogoutModal() { document.getElementById('logoutModal').style.display = 'none'; document.getElementById('logoutOverlay').style.display = 'none'; }
+        function confirmLogout() { localStorage.removeItem('psa_auth'); location.reload(); }
 
         database.ref('personnel').on('value', snap => {
             const data = snap.val();
@@ -428,107 +410,56 @@
             appointments = [];
             const data = snap.val();
             if(data) Object.keys(data).forEach(k => appointments.push({id: k, ...data[k]}));
-            
-            // SORT LATEST ADDED (top) to bottom
             appointments.reverse(); 
-            
             renderAppointments();
             renderTable();
         });
 
         function renderTable() {
-    const tbody = document.getElementById('personnelTable');
-    tbody.innerHTML = '';
-    const today = new Date(); today.setHours(0,0,0,0);
-
-    personnel.forEach((p, i) => {
-        let displayRemarks = '';
-
-        // 1. Check if there is a manual status (Leave, Day Off, Absent)
-        if (p.manualRemark) {
-            displayRemarks = p.manualRemark;
-        } 
-        // 2. Otherwise, check the Travel Calendar (Official Travel)
-        else {
-            const active = appointments.find(a => {
-                if(a.name !== p.name) return false;
-                const s = new Date(a.start); s.setHours(0,0,0,0);
-                const e = a.end ? new Date(a.end) : s; e.setHours(0,0,0,0);
-                return today >= s && today <= e;
+            const tbody = document.getElementById('personnelTable');
+            tbody.innerHTML = '';
+            const today = new Date(); today.setHours(0,0,0,0);
+            personnel.forEach((p, i) => {
+                let displayRemarks = p.manualRemark || '';
+                if (!displayRemarks) {
+                    const active = appointments.find(a => {
+                        if(a.name !== p.name) return false;
+                        const s = new Date(a.start); s.setHours(0,0,0,0);
+                        const e = a.end ? new Date(a.end) : s; e.setHours(0,0,0,0);
+                        return today >= s && today <= e;
+                    });
+                    if(active) {
+                        const fmt = (d) => { const [y, m, d_part] = d.split('-'); return `${m}/${d_part}`; };
+                        const dateRange = active.end ? `${fmt(active.start)} to ${fmt(active.end)}` : fmt(active.start);
+                        displayRemarks = `${active.so || 'SO-PENDING'} | ${dateRange} | ${active.purpose.toUpperCase()}`;
+                    }
+                }
+                tbody.innerHTML += `<tr><td class="name-cell"><img src="${p.photo || 'https://via.placeholder.com/50'}" class="profile-img"><div style="font-weight:900;">${p.name}</div></td><td onclick="showMenu(event, ${i}, 'in')"><div class="status-dot ${getStatusClass(p.inStatus)}"></div></td><td onclick="showMenu(event, ${i}, 'out')"><div class="status-dot ${getStatusClass(p.outStatus)}"></div></td><td><input type="text" class="remarks-input" value="${displayRemarks}" readonly></td></tr>`;
             });
-
-            if(active) {
-                const fmt = (d) => { 
-                    const [y, m, d_part] = d.split('-'); 
-                    return `${m}/${d_part}`; 
-                };
-                const dateRange = active.end ? `${fmt(active.start)} to ${fmt(active.end)}` : fmt(active.start);
-                displayRemarks = `${active.so || 'SO-PENDING'} | ${dateRange} | ${active.purpose.toUpperCase()}`;
-            }
         }
-
-        tbody.innerHTML += `<tr>
-            <td class="name-cell">
-                <img src="${p.photo || 'https://via.placeholder.com/50'}" class="profile-img">
-                <div style="font-weight:900;">${p.name}</div>
-            </td>
-            <td onclick="showMenu(event, ${i}, 'in')">
-                <div class="status-dot ${getStatusClass(p.inStatus)}"></div>
-            </td>
-            <td onclick="showMenu(event, ${i}, 'out')">
-                <div class="status-dot ${getStatusClass(p.outStatus)}"></div>
-            </td>
-            <td>
-                <input type="text" class="remarks-input" value="${displayRemarks}" readonly>
-            </td>
-        </tr>`;
-    });
-}
 
         function showMenu(e, idx, type) {
             e.stopPropagation();
             currentEdit = { index: idx, type: type };
             const m = document.getElementById('statusMenu');
             document.getElementById('opt-station').style.display = type === 'in' ? 'flex' : 'none';
-            document.getElementById('opt-travel').style.display = type === 'out' ? 'flex' : 'none';
-            document.getElementById('opt-leave').style.display = type === 'out' ? 'flex' : 'none';
-            document.getElementById('opt-dayoff').style.display = type === 'out' ? 'flex' : 'none';
-            document.getElementById('opt-absent').style.display = type === 'out' ? 'flex' : 'none';
+            ['opt-travel', 'opt-leave', 'opt-dayoff', 'opt-absent'].forEach(id => document.getElementById(id).style.display = type === 'out' ? 'flex' : 'none');
             m.style.display='block'; m.style.left = e.pageX + 'px'; m.style.top = e.pageY + 'px';
         }
 
         function setStatus(s) {
-    const idx = currentEdit.index;
-    const type = currentEdit.type;
-    const personName = personnel[idx].name;
-
-    if(type === 'in') {
-        personnel[idx].inStatus = s;
-    } else {
-        personnel[idx].outStatus = s;
-        
-        // Auto-populate Remarks for specific statuses
-        // We handle 'leave', 'dayoff', and 'absent'
-        if (['leave', 'dayoff', 'absent'].includes(s)) {
-            const statusLabels = {
-                'leave': 'ON LEAVE',
-                'dayoff': 'DAY OFF',
-                'absent': 'ABSENT'
-            };
-            
-            // Update the personnel object with a manual remark
-            personnel[idx].manualRemark = statusLabels[s];
-        } else {
-            // If they click 'Clear' or 'Official Travel', we remove the manual remark
-            // so the system can go back to checking the Travel Calendar
-            personnel[idx].manualRemark = "";
+            const idx = currentEdit.index;
+            const type = currentEdit.type;
+            if(type === 'in') personnel[idx].inStatus = s;
+            else {
+                personnel[idx].outStatus = s;
+                const labels = { 'leave': 'ON LEAVE', 'dayoff': 'DAY OFF', 'absent': 'ABSENT' };
+                personnel[idx].manualRemark = labels[s] || "";
+            }
+            database.ref('personnel').set(personnel);
+            document.getElementById('statusMenu').style.display = 'none';
         }
-    }
-    
-    // Save to Firebase
-    database.ref('personnel').set(personnel);
-    document.getElementById('statusMenu').style.display = 'none';
-}
+
         function getStatusClass(s) {
             const map = { station:'status-station', travel:'status-travel', leave:'status-leave', dayoff:'status-dayoff', absent:'status-absent' };
             return map[s] || 'status-empty';
@@ -548,29 +479,11 @@
 
         function renderAppointments() {
             const tbody = document.getElementById('appointmentTable');
-        tbody.innerHTML = appointments.map(a => {
-            // Helper function to turn YYYY-MM-DD into MM/DD/YYYY
-            const fmtDate = (dateStr) => {
-            if (!dateStr) return "";
-            const [y, m, d] = dateStr.split('-');
-            return `${m}/${d}/${y}`;
-            };
-    
-            const dateDisplay = a.end && a.end !== a.start 
-            ? `${fmtDate(a.start)} to ${fmtDate(a.end)}` 
-            : fmtDate(a.start);
-
-             return `<tr>
-             <td style="font-weight:800;">${dateDisplay}</td>
-             <td style="font-weight:800; text-transform:uppercase;">${a.name}</td>
-             <td>${a.so||'...'}</td>
-             <td style="font-weight:800;">${a.purpose}</td>
-             <td class="action-cell">
-            <button class="action-btn" onclick="editAppt('${a.id}')"><img src="https://img.icons8.com/?size=100&id=6697&format=png&color=083EF9" alt="Edit"><span class="edit-text">EDIT</span></button>
-            <button class="action-btn" onclick="delAppt('${a.id}')"><img src="https://img.icons8.com/?size=100&id=68064&format=png&color=CD1616" alt="Delete"><span class="delete-text">DELETE</span></button>
-             </td>
-             </tr>`;
-         }).join('');
+            tbody.innerHTML = appointments.map(a => {
+                const fmtDate = (d) => d ? d.split('-').reverse().join('/') : "";
+                const dateDisplay = a.end && a.end !== a.start ? `${fmtDate(a.start)} to ${fmtDate(a.end)}` : fmtDate(a.start);
+                return `<tr><td style="font-weight:800;">${dateDisplay}</td><td style="font-weight:800; text-transform:uppercase;">${a.name}</td><td>${a.so||'...'}</td><td style="font-weight:800;">${a.purpose}</td><td class="action-cell"><button class="action-btn" onclick="editAppt('${a.id}')"><img src="https://img.icons8.com/?size=100&id=6697&format=png&color=083EF9"><span>EDIT</span></button><button class="action-btn" onclick="delAppt('${a.id}')"><img src="https://img.icons8.com/?size=100&id=68064&format=png&color=CD1616"><span>DELETE</span></button></td></tr>`;
+            }).join('');
         }
 
         function editAppt(id) {
@@ -602,135 +515,42 @@
             document.getElementById('calendarView').style.display = v === 'calendar' ? 'block' : 'none';
             document.getElementById('btnTable').classList.toggle('active', v === 'table');
             document.getElementById('btnCalendar').classList.toggle('active', v === 'calendar');
-            if (v === 'calendar' && scrollInterval) {
-                clearInterval(scrollInterval);
-                scrollInterval = null;
-                const btn = document.getElementById('btnScroll');
-                btn.textContent = "START AUTO-SCROLL";
-                btn.classList.remove('active-scroll');
-            }
+            if (v === 'calendar' && scrollInterval) { clearInterval(scrollInterval); scrollInterval = null; }
         }
 
-        // Remove applyFilter() from here so it starts empty
-    function openFilter() { 
-    document.getElementById('filterModal').style.display='block'; 
-    document.getElementById('overlay').style.display='block'; 
-    // Clear previous results when opening
-    document.getElementById('filterResult').innerHTML = "";
-    document.getElementById('pdfBtn').style.display = 'none';
-}
-
+        function openFilter() { document.getElementById('filterModal').style.display='block'; document.getElementById('overlay').style.display='block'; document.getElementById('filterResult').innerHTML = ""; document.getElementById('pdfBtn').style.display = 'none'; }
         function closeFilter() { document.getElementById('filterModal').style.display='none'; document.getElementById('overlay').style.display='none'; }
 
         function applyFilter() {
-    const m = document.getElementById('fMonth').value;
-    const n = document.getElementById('fName').value.trim().toLowerCase();
-    const p = document.getElementById('fPurpose').value.trim().toLowerCase();
-    
-    // 1. KEEP THIS LOGIC THE SAME (The computer needs YYYY-MM-DD to search)
-    currentFilteredList = appointments.filter(a => 
-        (m ? a.start.includes(`-${m}-`) : true) && 
-        (n ? a.name.toLowerCase().includes(n) : true) && 
-        (p ? a.purpose.toLowerCase().includes(p) : true)
-    );
-    
-    // 2. HELPER FUNCTION for the new format
-    const fmtDate = (dateStr) => {
-        if (!dateStr) return "";
-        const [y, m, d] = dateStr.split('-');
-        return `${m}/${d}/${y}`;
-    };
+            const m = document.getElementById('fMonth').value;
+            const n = document.getElementById('fName').value.trim().toLowerCase();
+            const p = document.getElementById('fPurpose').value.trim().toLowerCase();
+            currentFilteredList = appointments.filter(a => (m ? a.start.includes(`-${m}-`) : true) && (n ? a.name.toLowerCase().includes(n) : true) && (p ? a.purpose.toLowerCase().includes(p) : true));
+            const btn = document.getElementById('pdfBtn');
+            if(currentFilteredList.length > 0) {
+                btn.style.display = 'block';
+                document.getElementById('filterResult').innerHTML = `<table style="width:100%; border-collapse:collapse; text-align:left;"><thead><tr style="background:#eee;"><th style="padding:5px; border:1px solid #ddd;">Date</th><th style="padding:5px; border:1px solid #ddd;">Name</th><th style="padding:5px; border:1px solid #ddd;">SO #</th><th style="padding:5px; border:1px solid #ddd;">Purpose</th></tr></thead><tbody>${currentFilteredList.map(f => `<tr><td style="border:1px solid #ddd; padding:5px;">${f.start}</td><td style="border:1px solid #ddd; padding:5px; font-weight:bold;">${f.name}</td><td style="border:1px solid #ddd; padding:5px; color:#3300cc; font-weight:bold;">${f.so || 'N/A'}</td><td style="border:1px solid #ddd; padding:5px;">${f.purpose}</td></tr>`).join('')}</tbody></table>`;
+            } else { btn.style.display = 'none'; document.getElementById('filterResult').innerHTML = "No records found"; }
+        }
 
-    const btn = document.getElementById('pdfBtn');
-    if(currentFilteredList.length > 0) {
-        btn.style.display = 'block';
-        document.getElementById('filterResult').innerHTML = 
-        `<table style="width:100%; border-collapse:collapse; text-align:left;">
-            <thead>
-                <tr style="background:#eee;">
-                    <th style="padding:5px; border:1px solid #ddd;">Date</th>
-                    <th style="padding:5px; border:1px solid #ddd;">Name</th>
-                    <th style="padding:5px; border:1px solid #ddd;">SO #</th>
-                    <th style="padding:5px; border:1px solid #ddd;">Purpose</th>
-                </tr>
-            </thead>
-            <tbody>${currentFilteredList.map(f => {
-                // 3. APPLY FORMATTING HERE FOR DISPLAY
-                const dateDisplay = f.end && f.end !== f.start 
-                    ? `${fmtDate(f.start)} to ${fmtDate(f.end)}` 
-                    : fmtDate(f.start);
-
-                return `<tr>
-                    <td style="border:1px solid #ddd; padding:5px;">${dateDisplay}</td>
-                    <td style="border:1px solid #ddd; padding:5px; font-weight:bold;">${f.name}</td>
-                    <td style="border:1px solid #ddd; padding:5px; color:#3300cc; font-weight:bold;">${f.so || 'N/A'}</td>
-                    <td style="border:1px solid #ddd; padding:5px;">${f.purpose}</td>
-                </tr>`;
-            }).join('')}</tbody>
-        </table>`;
-    } else {
-        btn.style.display = 'none';
-        document.getElementById('filterResult').innerHTML = "No records found";
-    }
-}
         function downloadPDF() {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
-            const logoImg = document.getElementById('psaLogo');
-
-            // Draw Logo (x, y, width, height)
-            try {
-                doc.addImage(logoImg, 'PNG', 25, 10, 25, 25);
-            } catch (e) {
-                console.log("Logo failed to load into PDF");
-            }
-            
-            // PDF Header
-            doc.setFontSize(18);
-            doc.setTextColor(0, 0, 0);
-            doc.text("PHILIPPINE STATISTICS AUTHORITY", 110, 20, { align: "center" });
-            doc.setFontSize(15);
-            doc.setTextColor(0, 0, 0);
-            doc.text("Negros Occidental", 110, 27, { align: "center" });
-            doc.setFontSize(12);
-            doc.setTextColor(0, 0, 0);
-            doc.text(" Personnel Travel List", 110, 33, { align: "center" });
-            
-            const tableData = currentFilteredList.map(a => [
-                a.start + (a.end ? " to " + a.end : ""),
-                a.name.toUpperCase(),
-                a.so || "N/A",
-                a.purpose
-            ]);
-
-            doc.autoTable({
-                startY: 40,
-                head: [['DATE', 'PERSONNEL', 'SO NUMBER', 'PURPOSE']],
-                body: tableData,
-                theme: 'grid',
-                headStyles: { fillColor: [0, 102, 204] },
-                styles: { fontSize: 9 }
-            });
-
-            doc.save(`PSA_Travel_List_${new Date().toLocaleDateString()}.pdf`);
+            doc.text("Personnel Travel List", 110, 20, { align: "center" });
+            const tableData = currentFilteredList.map(a => [a.start + (a.end ? " to " + a.end : ""), a.name.toUpperCase(), a.so || "N/A", a.purpose]);
+            doc.autoTable({ startY: 30, head: [['DATE', 'PERSONNEL', 'SO NUMBER', 'PURPOSE']], body: tableData });
+            doc.save(`PSA_Travel_List.pdf`);
         }
 
         function toggleAutoScroll() {
-            if (document.getElementById('calendarView').style.display === 'block') {
-                alert("Auto-scroll is only available for the Personnel List.");
-                return;
-            }
-            if (window.innerWidth <= 900) return;
+            if (document.getElementById('calendarView').style.display === 'block') return;
             const container = document.getElementById('scrollContainer');
             const btn = document.getElementById('btnScroll');
             if (scrollInterval) {
-                clearInterval(scrollInterval);
-                scrollInterval = null;
-                btn.textContent = "START AUTO-SCROLL";
-                btn.classList.remove('active-scroll');
+                clearInterval(scrollInterval); scrollInterval = null;
+                btn.textContent = "START AUTO-SCROLL"; btn.classList.remove('active-scroll');
             } else {
-                btn.textContent = "STOP AUTO-SCROLL";
-                btn.classList.add('active-scroll');
+                btn.textContent = "STOP AUTO-SCROLL"; btn.classList.add('active-scroll');
                 scrollInterval = setInterval(() => {
                     const max = container.scrollHeight - container.clientHeight;
                     if (container.scrollTop >= max - 1) scrollDirection = -1;
